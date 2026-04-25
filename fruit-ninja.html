@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>快刀切水果</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Microsoft YaHei', sans-serif;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: none;
+        }
+
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            pointer-events: auto;
+            z-index: 20;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .title {
+            font-size: 4rem;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8),
+                         0 4px 8px rgba(0, 0, 0, 0.5);
+            margin-bottom: 2rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 4px 8px rgba(0, 0, 0, 0.5); }
+            to { text-shadow: 0 0 40px rgba(255, 215, 0, 1), 0 4px 8px rgba(0, 0, 0, 0.5); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 3rem;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #54a0ff, #5f27cd);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ee5a24, #c0392b);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #00d2d3, #01a3a4);
+            color: white;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+            max-width: 600px;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .mode-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #ffd700;
+            transform: translateY(-5px);
+        }
+
+        .mode-card.selected {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: #ffd700;
+        }
+
+        .mode-card h3 {
+            color: #ffd700;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .mode-card p {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 2.5rem;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            pointer-events: none;
+        }
+
+        .combo-display {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            font-size: 1.5rem;
+            color: #ff6b6b;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+            pointer-events: none;
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2rem;
+            color: #54a0ff;
+            text-shadow: 0 0 10px rgba(84, 160, 255, 0.5);
+            pointer-events: none;
+        }
+
+        .lives-display {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            font-size: 1.8rem;
+            color: #ff6b6b;
+            pointer-events: none;
+        }
+
+        .pause-btn {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 25px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s ease;
+        }
+
+        .pause-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .game-over-content {
+            text-align: center;
+            color: white;
+        }
+
+        .final-score {
+            font-size: 5rem;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            margin: 20px 0;
+        }
+
+        .high-score-notice {
+            color: #00d2d3;
+            font-size: 1.5rem;
+            margin: 10px 0;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 600px;
+            margin: 20px 0;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .achievement-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .achievement-card.unlocked {
+            background: rgba(255, 215, 0, 0.1);
+            border-color: #ffd700;
+        }
+
+        .achievement-card.locked {
+            opacity: 0.5;
+        }
+
+        .achievement-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .achievement-card.unlocked .achievement-icon {
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.8));
+        }
+
+        .achievement-name {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .achievement-desc {
+            color: #aaa;
+            font-size: 0.8rem;
+        }
+
+        .stats-display {
+            color: white;
+            margin: 20px 0;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin: 5px 0;
+            min-width: 300px;
+        }
+
+        .stats-label {
+            color: #aaa;
+        }
+
+        .stats-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .achievement-popup {
+            position: fixed;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.9), rgba(255, 165, 0, 0.9));
+            color: #333;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            z-index: 100;
+            animation: slideDown 0.5s ease forwards;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+        }
+
+        @keyframes slideDown {
+            0% { top: -100px; }
+            50% { top: 50px; }
+            100% { top: -100px; }
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .section-title {
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="uiLayer">
+            <div id="scoreDisplay" class="score-display hidden">0</div>
+            <div id="comboDisplay" class="combo-display hidden"></div>
+            <div id="timerDisplay" class="timer-display hidden">60</div>
+            <div id="livesDisplay" class="lives-display hidden">❤️❤️❤️</div>
+            <button id="pauseBtn" class="pause-btn hidden">暂停</button>
+        </div>
+
+        <div id="mainMenu" class="screen">
+            <h1 class="title">快刀切水果</h1>
+            <p class="subtitle">用鼠标切割水果，避开炸弹！</p>
+            <button id="playBtn" class="btn btn-primary">开始游戏</button>
+            <button id="achievementsBtn" class="btn btn-secondary">成就系统</button>
+            <button id="statsBtn" class="btn btn-success">游戏统计</button>
+        </div>
+
+        <div id="modeSelect" class="screen hidden">
+            <button id="backFromMode" class="back-btn">← 返回</button>
+            <h2 class="section-title">选择游戏模式</h2>
+            <div class="mode-grid">
+                <div class="mode-card selected" data-mode="classic">
+                    <h3>🍉 经典模式</h3>
+                    <p>60秒限时挑战，切割水果获取高分，碰到炸弹游戏结束</p>
+                </div>
+                <div class="mode-card" data-mode="arcade">
+                    <h3>🎮 街机模式</h3>
+                    <p>3条生命，漏掉水果或切到炸弹都会失去生命</p>
+                </div>
+                <div class="mode-card" data-mode="zen">
+                    <h3>🧘 禅模式</h3>
+                    <p>90秒放松时间，没有炸弹，尽情享受切割水果的乐趣</p>
+                </div>
+                <div class="mode-card" data-mode="challenge">
+                    <h3>⚔️ 挑战模式</h3>
+                    <p>难度递增，炸弹越来越多，考验你的反应速度</p>
+                </div>
+            </div>
+            <button id="startGameBtn" class="btn btn-primary">开始挑战</button>
+        </div>
+
+        <div id="pauseScreen" class="screen hidden">
+            <h2 class="section-title">游戏暂停</h2>
+            <button id="resumeBtn" class="btn btn-primary">继续游戏</button>
+            <button id="restartBtn" class="btn btn-secondary">重新开始</button>
+            <button id="quitBtn" class="btn btn-danger">返回主菜单</button>
+        </div>
+
+        <div id="gameOverScreen" class="screen hidden">
+            <div class="game-over-content">
+                <h2 class="section-title">游戏结束</h2>
+                <p id="highScoreNotice" class="high-score-notice hidden">🎉 新纪录！</p>
+                <div class="final-score" id="finalScore">0</div>
+                <p id="modeScoreLabel" style="color: #aaa; margin-bottom: 20px;"></p>
+                <div class="stats-display">
+                    <div class="stats-row">
+                        <span class="stats-label">最高连击</span>
+                        <span class="stats-value" id="finalCombo">0</span>
+                    </div>
+                    <div class="stats-row">
+                        <span class="stats-label">切割水果</span>
+                        <span class="stats-value" id="finalFruits">0</span>
+                    </div>
+                    <div class="stats-row">
+                        <span class="stats-label">切开炸弹</span>
+                        <span class="stats-value" id="finalBombs">0</span>
+                    </div>
+                </div>
+            </div>
+            <button id="playAgainBtn" class="btn btn-primary">再来一局</button>
+            <button id="backToMenuBtn" class="btn btn-secondary">返回主菜单</button>
+        </div>
+
+        <div id="achievementsScreen" class="screen hidden">
+            <button id="backFromAchievements" class="back-btn">← 返回</button>
+            <h2 class="section-title">🏆 成就系统</h2>
+            <div id="achievementsGrid" class="achievements-grid"></div>
+        </div>
+
+        <div id="statsScreen" class="screen hidden">
+            <button id="backFromStats" class="back-btn">← 返回</button>
+            <h2 class="section-title">📊 游戏统计</h2>
+            <div class="stats-display" style="min-width: 400px;">
+                <div class="stats-row">
+                    <span class="stats-label">经典模式最高分</span>
+                    <span class="stats-value" id="classicHighScore">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">街机模式最高分</span>
+                    <span class="stats-value" id="arcadeHighScore">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">禅模式最高分</span>
+                    <span class="stats-value" id="zenHighScore">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">挑战模式最高分</span>
+                    <span class="stats-value" id="challengeHighScore">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">总游戏次数</span>
+                    <span class="stats-value" id="totalGames">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">总切割水果数</span>
+                    <span class="stats-value" id="totalFruits">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">历史最高连击</span>
+                    <span class="stats-value" id="totalMaxCombo">0</span>
+                </div>
+            </div>
+            <button id="resetStatsBtn" class="btn btn-danger" style="margin-top: 20px;">重置所有数据</button>
+        </div>
+    </div>
+
+    <script>
+        class FruitNinjaGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                
+                this.gameState = 'menu';
+                this.currentMode = 'classic';
+                this.score = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.lives = 3;
+                this.timeLeft = 60;
+                this.fruitsSliced = 0;
+                this.bombsSliced = 0;
+                this.difficulty = 1;
+                
+                this.fruits = [];
+                this.fruitHalves = [];
+                this.particles = [];
+                this.sliceTrail = [];
+                this.slicePoints = [];
+                
+                this.mouseX = 0;
+                this.mouseY = 0;
+                this.isSlicing = false;
+                this.lastSliceTime = 0;
+                
+                this.fruitTypes = [
+                    { name: 'watermelon', color: '#2ecc71', innerColor: '#e74c3c', seeds: true, points: 1 },
+                    { name: 'apple', color: '#e74c3c', innerColor: '#f39c12', seeds: true, points: 1 },
+                    { name: 'orange', color: '#e67e22', innerColor: '#f39c12', seeds: false, points: 1 },
+                    { name: 'lemon', color: '#f1c40f', innerColor: '#f39c12', seeds: false, points: 1 },
+                    { name: 'peach', color: '#e91e63', innerColor: '#ff6b6b', seeds: true, points: 1 },
+                    { name: 'grape', color: '#9b59b6', innerColor: '#8e44ad', seeds: false, points: 2 },
+                    { name: 'pineapple', color: '#f1c40f', innerColor: '#e67e22', seeds: false, points: 2 },
+                    { name: 'coconut', color: '#8B4513', innerColor: '#F5DEB3', seeds: false, points: 3 },
+                    { name: 'strawberry', color: '#e74c3c', innerColor: '#ff6b6b', seeds: true, points: 1 },
+                    { name: 'banana', color: '#f1c40f', innerColor: '#f5deb3', seeds: false, points: 1 }
+                ];
+                
+                this.achievements = [
+                    { id: 'first_slice', name: '初次尝试', desc: '切割你的第一个水果', icon: '🔪', unlocked: false },
+                    { id: 'combo_5', name: '连击新手', desc: '达成5连击', icon: '🔥', unlocked: false },
+                    { id: 'combo_10', name: '连击高手', desc: '达成10连击', icon: '💥', unlocked: false },
+                    { id: 'combo_20', name: '连击大师', desc: '达成20连击', icon: '⚡', unlocked: false },
+                    { id: 'score_100', name: '百分达人', desc: '单局得分超过100', icon: '💯', unlocked: false },
+                    { id: 'score_500', name: '五百分王', desc: '单局得分超过500', icon: '👑', unlocked: false },
+                    { id: 'score_1000', name: '千分传奇', desc: '单局得分超过1000', icon: '🏆', unlocked: false },
+                    { id: 'fruits_100', name: '水果忍者', desc: '累计切割100个水果', icon: '🍉', unlocked: false },
+                    { id: 'fruits_500', name: '水果大师', desc: '累计切割500个水果', icon: '🍎', unlocked: false },
+                    { id: 'no_bombs', name: '炸弹绝缘体', desc: '在经典模式中不切到炸弹完成游戏', icon: '🛡️', unlocked: false },
+                    { id: 'perfect_zen', name: '完美禅意', desc: '在禅模式中不遗漏任何水果', icon: '🧘', unlocked: false },
+                    { id: 'games_10', name: '游戏爱好者', desc: '完成10局游戏', icon: '🎮', unlocked: false },
+                    { id: 'all_modes', name: '全能玩家', desc: '在所有模式中都获得过分数', icon: '🌟', unlocked: false },
+                    { id: 'lucky_strike', name: '幸运一击', desc: '同时切割3个以上水果', icon: '🍀', unlocked: false },
+                    { id: 'coconut_slicer', name: '椰子猎手', desc: '切割10个椰子', icon: '🥥', unlocked: false }
+                ];
+                
+                this.gameStats = {
+                    classicHighScore: 0,
+                    arcadeHighScore: 0,
+                    zenHighScore: 0,
+                    challengeHighScore: 0,
+                    totalGames: 0,
+                    totalFruits: 0,
+                    totalMaxCombo: 0,
+                    modesPlayed: [],
+                    coconutsSliced: 0
+                };
+                
+                this.loadData();
+                this.initEventListeners();
+                this.gameLoop();
+            }
+            
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+            
+            loadData() {
+                try {
+                    const savedStats = localStorage.getItem('fruitNinjaStats');
+                    const savedAchievements = localStorage.getItem('fruitNinjaAchievements');
+                    
+                    if (savedStats) {
+                        this.gameStats = { ...this.gameStats, ...JSON.parse(savedStats) };
+                    }
+                    
+                    if (savedAchievements) {
+                        const unlockedIds = JSON.parse(savedAchievements);
+                        this.achievements.forEach(a => {
+                            if (unlockedIds.includes(a.id)) {
+                                a.unlocked = true;
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.log('无法加载存档数据');
+                }
+            }
+            
+            saveData() {
+                try {
+                    localStorage.setItem('fruitNinjaStats', JSON.stringify(this.gameStats));
+                    const unlockedIds = this.achievements.filter(a => a.unlocked).map(a => a.id);
+                    localStorage.setItem('fruitNinjaAchievements', JSON.stringify(unlockedIds));
+                } catch (e) {
+                    console.log('无法保存数据');
+                }
+            }
+            
+            initEventListeners() {
+                window.addEventListener('resize', () => this.resize());
+                
+                if (this.canvas) {
+                    this.canvas.addEventListener('mousedown', (e) => this.startSlice(e.clientX, e.clientY));
+                    this.canvas.addEventListener('mousemove', (e) => this.updateSlice(e.clientX, e.clientY));
+                    this.canvas.addEventListener('mouseup', () => this.endSlice());
+                    this.canvas.addEventListener('mouseleave', () => this.endSlice());
+                    
+                    this.canvas.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        this.startSlice(touch.clientX, touch.clientY);
+                    });
+                    this.canvas.addEventListener('touchmove', (e) => {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        this.updateSlice(touch.clientX, touch.clientY);
+                    });
+                    this.canvas.addEventListener('touchend', () => this.endSlice());
+                }
+                
+                const playBtn = document.getElementById('playBtn');
+                const backFromMode = document.getElementById('backFromMode');
+                const achievementsBtn = document.getElementById('achievementsBtn');
+                const backFromAchievements = document.getElementById('backFromAchievements');
+                const statsBtn = document.getElementById('statsBtn');
+                const backFromStats = document.getElementById('backFromStats');
+                const resetStatsBtn = document.getElementById('resetStatsBtn');
+                const startGameBtn = document.getElementById('startGameBtn');
+                const pauseBtn = document.getElementById('pauseBtn');
+                const resumeBtn = document.getElementById('resumeBtn');
+                const restartBtn = document.getElementById('restartBtn');
+                const quitBtn = document.getElementById('quitBtn');
+                const playAgainBtn = document.getElementById('playAgainBtn');
+                const backToMenuBtn = document.getElementById('backToMenuBtn');
+                
+                if (playBtn) playBtn.addEventListener('click', () => this.showScreen('modeSelect'));
+                if (backFromMode) backFromMode.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (achievementsBtn) achievementsBtn.addEventListener('click', () => this.showAchievements());
+                if (backFromAchievements) backFromAchievements.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (statsBtn) statsBtn.addEventListener('click', () => this.showStats());
+                if (backFromStats) backFromStats.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (resetStatsBtn) resetStatsBtn.addEventListener('click', () => this.resetStats());
+                
+                document.querySelectorAll('.mode-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        this.currentMode = card.dataset.mode;
+                    });
+                });
+                
+                if (startGameBtn) startGameBtn.addEventListener('click', () => this.startGame());
+                if (pauseBtn) pauseBtn.addEventListener('click', () => this.pauseGame());
+                if (resumeBtn) resumeBtn.addEventListener('click', () => this.resumeGame());
+                if (restartBtn) restartBtn.addEventListener('click', () => this.startGame());
+                if (quitBtn) quitBtn.addEventListener('click', () => this.quitGame());
+                if (playAgainBtn) playAgainBtn.addEventListener('click', () => this.startGame());
+                if (backToMenuBtn) backToMenuBtn.addEventListener('click', () => this.showScreen('mainMenu'));
+            }
+            
+            showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+                
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
+                const timerDisplay = document.getElementById('timerDisplay');
+                const livesDisplay = document.getElementById('livesDisplay');
+                const pauseBtn = document.getElementById('pauseBtn');
+                
+                if (scoreDisplay) scoreDisplay.classList.add('hidden');
+                if (comboDisplay) comboDisplay.classList.add('hidden');
+                if (timerDisplay) timerDisplay.classList.add('hidden');
+                if (livesDisplay) livesDisplay.classList.add('hidden');
+                if (pauseBtn) pauseBtn.classList.add('hidden');
+                
+                if (screenId !== 'none' && 
+                    screenId !== 'menu' && 
+                    screenId !== 'gameOverScreen' && 
+                    screenId !== 'pauseScreen') {
+                    const screenElement = document.getElementById(screenId);
+                    if (screenElement) {
+                        screenElement.classList.remove('hidden');
+                    }
+                }
+            }
+            
+            showAchievements() {
+                this.showScreen('achievementsScreen');
+                const grid = document.getElementById('achievementsGrid');
+                if (grid) {
+                    grid.innerHTML = '';
+                    
+                    this.achievements.forEach(achievement => {
+                        const card = document.createElement('div');
+                        card.className = `achievement-card ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+                        card.innerHTML = `
+                            <div class="achievement-icon">${achievement.icon}</div>
+                            <div class="achievement-name">${achievement.name}</div>
+                            <div class="achievement-desc">${achievement.desc}</div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+            }
+            
+            showStats() {
+                this.showScreen('statsScreen');
+                
+                const classicHighScore = document.getElementById('classicHighScore');
+                const arcadeHighScore = document.getElementById('arcadeHighScore');
+                const zenHighScore = document.getElementById('zenHighScore');
+                const challengeHighScore = document.getElementById('challengeHighScore');
+                const totalGames = document.getElementById('totalGames');
+                const totalFruits = document.getElementById('totalFruits');
+                const totalMaxCombo = document.getElementById('totalMaxCombo');
+                
+                if (classicHighScore) classicHighScore.textContent = this.gameStats.classicHighScore;
+                if (arcadeHighScore) arcadeHighScore.textContent = this.gameStats.arcadeHighScore;
+                if (zenHighScore) zenHighScore.textContent = this.gameStats.zenHighScore;
+                if (challengeHighScore) challengeHighScore.textContent = this.gameStats.challengeHighScore;
+                if (totalGames) totalGames.textContent = this.gameStats.totalGames;
+                if (totalFruits) totalFruits.textContent = this.gameStats.totalFruits;
+                if (totalMaxCombo) totalMaxCombo.textContent = this.gameStats.totalMaxCombo;
+            }
+            
+            resetStats() {
+                if (confirm('确定要重置所有游戏数据吗？这将清除所有分数、成就和统计信息！')) {
+                    localStorage.removeItem('fruitNinjaStats');
+                    localStorage.removeItem('fruitNinjaAchievements');
+                    this.gameStats = {
+                        classicHighScore: 0,
+                        arcadeHighScore: 0,
+                        zenHighScore: 0,
+                        challengeHighScore: 0,
+                        totalGames: 0,
+                        totalFruits: 0,
+                        totalMaxCombo: 0,
+                        modesPlayed: [],
+                        coconutsSliced: 0
+                    };
+                    this.achievements.forEach(a => a.unlocked = false);
+                    this.showStats();
+                }
+            }
+            
+            unlockAchievement(achievementId) {
+                const achievement = this.achievements.find(a => a.id === achievementId);
+                if (achievement && !achievement.unlocked) {
+                    achievement.unlocked = true;
+                    this.saveData();
+                    
+                    const popup = document.createElement('div');
+                    popup.className = 'achievement-popup';
+                    popup.innerHTML = `${achievement.icon} 成就解锁: ${achievement.name}`;
+                    document.body.appendChild(popup);
+                    
+                    setTimeout(() => popup.remove(), 3000);
+                }
+            }
+            
+            checkAchievements() {
+                if (this.fruitsSliced >= 1) this.unlockAchievement('first_slice');
+                if (this.combo >= 5) this.unlockAchievement('combo_5');
+                if (this.combo >= 10) this.unlockAchievement('combo_10');
+                if (this.combo >= 20) this.unlockAchievement('combo_20');
+                if (this.score >= 100) this.unlockAchievement('score_100');
+                if (this.score >= 500) this.unlockAchievement('score_500');
+                if (this.score >= 1000) this.unlockAchievement('score_1000');
+                
+                if (this.gameStats.totalFruits >= 100) this.unlockAchievement('fruits_100');
+                if (this.gameStats.totalFruits >= 500) this.unlockAchievement('fruits_500');
+                if (this.gameStats.totalGames >= 10) this.unlockAchievement('games_10');
+                if (this.gameStats.coconutsSliced >= 10) this.unlockAchievement('coconut_slicer');
+                
+                if (this.gameStats.modesPlayed.length >= 4) this.unlockAchievement('all_modes');
+            }
+            
+            startGame() {
+                this.showScreen('none');
+                
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
+                const pauseBtn = document.getElementById('pauseBtn');
+                const timerDisplay = document.getElementById('timerDisplay');
+                const livesDisplay = document.getElementById('livesDisplay');
+                
+                if (scoreDisplay) scoreDisplay.classList.remove('hidden');
+                if (comboDisplay) comboDisplay.classList.remove('hidden');
+                if (pauseBtn) pauseBtn.classList.remove('hidden');
+                
+                this.gameState = 'playing';
+                this.score = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.fruitsSliced = 0;
+                this.bombsSliced = 0;
+                this.difficulty = 1;
+                this.fruits = [];
+                this.fruitHalves = [];
+                this.particles = [];
+                this.sliceTrail = [];
+                this.fruitsMissed = 0;
+                this.noBombsSliced = true;
+                this.zenPerfect = true;
+                
+                switch (this.currentMode) {
+                    case 'classic':
+                        this.timeLeft = 60;
+                        this.lives = 999;
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
+                        break;
+                    case 'arcade':
+                        this.timeLeft = 999;
+                        this.lives = 3;
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
+                        this.updateLivesDisplay();
+                        break;
+                    case 'zen':
+                        this.timeLeft = 90;
+                        this.lives = 999;
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
+                        break;
+                    case 'challenge':
+                        this.timeLeft = 120;
+                        this.lives = 3;
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
+                        this.updateLivesDisplay();
+                        break;
+                }
+                
+                this.updateUI();
+                
+                if (!this.timerInterval) {
+                    this.timerInterval = setInterval(() => this.updateTimer(), 1000);
+                }
+                
+                if (!this.spawnInterval) {
+                    this.spawnInterval = setInterval(() => this.spawnFruits(), 1000);
+                }
+                
+                if (!this.gameStats.modesPlayed.includes(this.currentMode)) {
+                    this.gameStats.modesPlayed.push(this.currentMode);
+                }
+            }
+            
+            updateTimer() {
+                if (this.gameState !== 'playing') return;
+                
+                if (this.currentMode !== 'arcade') {
+                    this.timeLeft--;
+                    const timerDisplay = document.getElementById('timerDisplay');
+                    if (timerDisplay) {
+                        timerDisplay.textContent = this.timeLeft;
+                    }
+                    
+                    if (this.timeLeft <= 0) {
+                        this.gameOver();
+                    }
+                }
+                
+                if (this.currentMode === 'challenge') {
+                    this.difficulty = Math.min(3, 1 + (120 - this.timeLeft) / 40);
+                }
+            }
+            
+            updateLivesDisplay() {
+                const hearts = '❤️'.repeat(this.lives) + '🖤'.repeat(Math.max(0, 3 - this.lives));
+                const livesDisplay = document.getElementById('livesDisplay');
+                if (livesDisplay) {
+                    livesDisplay.textContent = hearts;
+                }
+            }
+            
+            spawnFruits() {
+                if (this.gameState !== 'playing') return;
+                
+                let numFruits = 1 + Math.floor(Math.random() * 3);
+                let hasBomb = false;
+                let bombChance = 0.15;
+                
+                if (this.currentMode === 'zen') {
+                    bombChance = 0;
+                } else if (this.currentMode === 'challenge') {
+                    bombChance = 0.2 + this.difficulty * 0.1;
+                }
+                
+                if (Math.random() < bombChance && this.currentMode !== 'zen') {
+                    hasBomb = true;
+                    numFruits = Math.max(1, numFruits - 1);
+                }
+                
+                const spawnDelay = 100 + Math.random() * 200;
+                
+                for (let i = 0; i < numFruits; i++) {
+                    setTimeout(() => this.spawnFruit(), i * spawnDelay);
+                }
+                
+                if (hasBomb) {
+                    setTimeout(() => this.spawnBomb(), numFruits * spawnDelay / 2);
+                }
+            }
+            
+            spawnFruit() {
+                const fruitType = this.fruitTypes[Math.floor(Math.random() * this.fruitTypes.length)];
+                const size = 40 + Math.random() * 20;
+                
+                const x = size + Math.random() * (this.canvas.width - size * 2);
+                const y = this.canvas.height + size;
+                
+                const angle = Math.PI / 4 + Math.random() * Math.PI / 4;
+                const speed = 12 + Math.random() * 8;
+                
+                const fruit = {
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed * (x < this.canvas.width / 2 ? 1 : -1),
+                    vy: -speed * 1.2,
+                    size: size,
+                    type: fruitType,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.1,
+                    isBomb: false,
+                    sliced: false
+                };
+                
+                this.fruits.push(fruit);
+            }
+            
+            spawnBomb() {
+                const size = 35 + Math.random() * 15;
+                
+                const x = size + Math.random() * (this.canvas.width - size * 2);
+                const y = this.canvas.height + size;
+                
+                const angle = Math.PI / 4 + Math.random() * Math.PI / 4;
+                const speed = 10 + Math.random() * 6;
+                
+                const bomb = {
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed * (x < this.canvas.width / 2 ? 1 : -1),
+                    vy: -speed * 1.1,
+                    size: size,
+                    rotation: 0,
+                    rotationSpeed: (Math.random() - 0.5) * 0.05,
+                    isBomb: true,
+                    sliced: false,
+                    fuseTime: 0
+                };
+                
+                this.fruits.push(bomb);
+            }
+            
+            startSlice(x, y) {
+                if (this.gameState !== 'playing') return;
+                
+                this.isSlicing = true;
+                this.slicePoints = [{ x, y, time: Date.now() }];
+                this.mouseX = x;
+                this.mouseY = y;
+            }
+            
+            updateSlice(x, y) {
+                this.mouseX = x;
+                this.mouseY = y;
+                
+                if (!this.isSlicing || this.gameState !== 'playing') return;
+                
+                const now = Date.now();
+                const lastPoint = this.slicePoints[this.slicePoints.length - 1];
+                const dist = Math.hypot(x - lastPoint.x, y - lastPoint.y);
+                
+                if (dist > 5) {
+                    this.slicePoints.push({ x, y, time: now });
+                    
+                    if (this.slicePoints.length > 1) {
+                        const prevPoint = this.slicePoints[this.slicePoints.length - 2];
+                        this.checkSlice(prevPoint.x, prevPoint.y, x, y);
+                    }
+                    
+                    if (this.slicePoints.length > 20) {
+                        this.slicePoints.shift();
+                    }
+                    
+                    const timeDiff = now - lastPoint.time;
+                    if (timeDiff < 100 && dist > 30) {
+                        const speed = dist / timeDiff;
+                        if (speed > 0.5) {
+                            this.createSliceParticles(x, y);
+                        }
+                    }
+                }
+            }
+            
+            endSlice() {
+                this.isSlicing = false;
+                this.slicePoints = [];
+                
+                setTimeout(() => {
+                    if (this.isSlicing === false) {
+                        this.combo = 0;
+                        this.updateUI();
+                    }
+                }, 500);
+            }
+            
+            checkSlice(x1, y1, x2, y2) {
+                const slicedThisFrame = [];
+                
+                this.fruits.forEach(fruit => {
+                    if (fruit.sliced) return;
+                    
+                    const dist = this.lineToCircleDistance(x1, y1, x2, y2, fruit.x, fruit.y, fruit.size);
+                    
+                    if (dist < fruit.size * 0.8) {
+                        const dx = x2 - x1;
+                        const dy = y2 - y1;
+                        const len = Math.hypot(dx, dy);
+                        if (len > 10) {
+                            slicedThisFrame.push(fruit);
+                        }
+                    }
+                });
+                
+                if (slicedThisFrame.length > 0) {
+                    const now = Date.now();
+                    if (now - this.lastSliceTime < 500) {
+                        this.combo++;
+                    } else {
+                        this.combo = 1;
+                    }
+                    this.lastSliceTime = now;
+                    
+                    if (this.combo > this.maxCombo) {
+                        this.maxCombo = this.combo;
+                    }
+                    
+                    if (slicedThisFrame.length >= 3) {
+                        this.unlockAchievement('lucky_strike');
+                        this.combo += 3;
+                    }
+                    
+                    slicedThisFrame.forEach(fruit => {
+                        if (fruit.isBomb) {
+                            this.sliceBomb(fruit);
+                        } else {
+                            this.sliceFruit(fruit, x1, y1, x2, y2);
+                        }
+                    });
+                    
+                    this.checkAchievements();
+                }
+            }
+            
+            lineToCircleDistance(x1, y1, x2, y2, cx, cy, r) {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const fx = x1 - cx;
+                const fy = y1 - cy;
+                
+                const a = dx * dx + dy * dy;
+                const b = 2 * (fx * dx + fy * dy);
+                const c = fx * fx + fy * fy - r * r;
+                
+                let discriminant = b * b - 4 * a * c;
+                
+                if (discriminant < 0) {
+                    const t1 = -b / (2 * a);
+                    if (t1 < 0 || t1 > 1) {
+                        const d1 = Math.hypot(x1 - cx, y1 - cy);
+                        const d2 = Math.hypot(x2 - cx, y2 - cy);
+                        return Math.min(d1, d2);
+                    }
+                    return Math.sqrt(Math.abs(c - b * b / (4 * a)));
+                }
+                
+                discriminant = Math.sqrt(discriminant);
+                const t1 = (-b - discriminant) / (2 * a);
+                const t2 = (-b + discriminant) / (2 * a);
+                
+                if ((t1 >= 0 && t1 <= 1) || (t2 >= 0 && t2 <= 1)) {
+                    return 0;
+                }
+                
+                const d1 = Math.hypot(x1 - cx, y1 - cy);
+                const d2 = Math.hypot(x2 - cx, y2 - cy);
+                return Math.min(d1, d2);
+            }
+            
+            sliceFruit(fruit, x1, y1, x2, y2) {
+                fruit.sliced = true;
+                this.fruitsSliced++;
+                this.gameStats.totalFruits++;
+                
+                if (fruit.type.name === 'coconut') {
+                    this.gameStats.coconutsSliced++;
+                }
+                
+                const basePoints = fruit.type.points;
+                const comboBonus = Math.floor(this.combo * 0.5);
+                const totalPoints = (basePoints + comboBonus) * Math.max(1, this.combo);
+                this.score += totalPoints;
+                
+                this.showScorePopup(fruit.x, fruit.y, totalPoints);
+                
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                
+                const half1 = {
+                    x: fruit.x,
+                    y: fruit.y,
+                    vx: fruit.vx - Math.sin(angle) * 3,
+                    vy: fruit.vy - 2,
+                    size: fruit.size,
+                    type: fruit.type,
+                    rotation: fruit.rotation,
+                    rotationSpeed: -0.15,
+                    side: 'left',
+                    sliceAngle: angle,
+                    opacity: 1
+                };
+                
+                const half2 = {
+                    x: fruit.x,
+                    y: fruit.y,
+                    vx: fruit.vx + Math.sin(angle) * 3,
+                    vy: fruit.vy - 2,
+                    size: fruit.size,
+                    type: fruit.type,
+                    rotation: fruit.rotation,
+                    rotationSpeed: 0.15,
+                    side: 'right',
+                    sliceAngle: angle,
+                    opacity: 1
+                };
+                
+                this.fruitHalves.push(half1, half2);
+                this.createFruitParticles(fruit);
+                this.createJuiceEffect(fruit);
+                this.updateUI();
+            }
+            
+            sliceBomb(bomb) {
+                bomb.sliced = true;
+                this.bombsSliced++;
+                this.noBombsSliced = false;
+                this.combo = 0;
+                
+                this.createExplosion(bomb.x, bomb.y);
+                
+                if (this.currentMode === 'classic' || this.currentMode === 'zen') {
+                    this.gameOver();
+                } else {
+                    this.lives--;
+                    this.updateLivesDisplay();
+                    if (this.lives <= 0) {
+                        this.gameOver();
+                    }
+                }
+                
+                this.updateUI();
+            }
+            
+            showScorePopup(x, y, points) {
+                const popup = {
+                    x: x,
+                    y: y,
+                    points: points,
+                    vy: -2,
+                    opacity: 1,
+                    scale: 1
+                };
+                this.particles.push({ type: 'score', ...popup });
+            }
+            
+            createSliceParticles(x, y) {
+                for (let i = 0; i < 3; i++) {
+                    const particle = {
+                        type: 'slice',
+                        x: x + (Math.random() - 0.5) * 10,
+                        y: y + (Math.random() - 0.5) * 10,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        size: 3 + Math.random() * 5,
+                        opacity: 1,
+                        life: 1
+                    };
+                    this.particles.push(particle);
+                }
+            }
+            
+            createFruitParticles(fruit) {
+                for (let i = 0; i < 15; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2 + Math.random() * 6;
+                    const particle = {
+                        type: 'fruit',
+                        x: fruit.x,
+                        y: fruit.y,
+                        vx: Math.cos(angle) * speed + fruit.vx * 0.3,
+                        vy: Math.sin(angle) * speed + fruit.vy * 0.3,
+                        size: 4 + Math.random() * 8,
+                        color: fruit.type.innerColor,
+                        opacity: 1,
+                        life: 1
+                    };
+                    this.particles.push(particle);
+                }
+            }
+            
+            createJuiceEffect(fruit) {
+                for (let i = 0; i < 8; i++) {
+                    const angle = Math.random() * Math.PI;
+                    const speed = 3 + Math.random() * 5;
+                    const particle = {
+                        type: 'juice',
+                        x: fruit.x,
+                        y: fruit.y,
+                        vx: Math.cos(angle) * speed * (Math.random() > 0.5 ? 1 : -1),
+                        vy: -Math.abs(Math.sin(angle) * speed),
+                        size: 15 + Math.random() * 20,
+                        color: fruit.type.innerColor,
+                        opacity: 0.8,
+                        life: 1
+                    };
+                    this.particles.push(particle);
+                }
+            }
+            
+            createExplosion(x, y) {
+                for (let i = 0; i < 40; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 3 + Math.random() * 10;
+                    const colors = ['#ff6b6b', '#feca57', '#ff9ff3', '#54a0ff'];
+                    const particle = {
+                        type: 'explosion',
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: 8 + Math.random() * 15,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        opacity: 1,
+                        life: 1
+                    };
+                    this.particles.push(particle);
+                }
+                
+                this.particles.push({
+                    type: 'flash',
+                    x: x,
+                    y: y,
+                    size: 200,
+                    opacity: 1,
+                    life: 1
+                });
+            }
+            
+            updateUI() {
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
+                
+                if (scoreDisplay) {
+                    scoreDisplay.textContent = this.score;
+                }
+                
+                if (comboDisplay) {
+                    if (this.combo > 1) {
+                        comboDisplay.textContent = `${this.combo}x 连击!`;
+                        comboDisplay.style.transform = `scale(${1 + this.combo * 0.02})`;
+                    } else {
+                        comboDisplay.textContent = '';
+                    }
+                }
+            }
+            
+            update() {
+                if (this.gameState !== 'playing') return;
+                
+                const gravity = 0.3;
+                
+                for (let i = this.fruits.length - 1; i >= 0; i--) {
+                    const fruit = this.fruits[i];
+                    
+                    fruit.vy += gravity;
+                    fruit.x += fruit.vx;
+                    fruit.y += fruit.vy;
+                    fruit.rotation += fruit.rotationSpeed;
+                    
+                    if (fruit.isBomb) {
+                        fruit.fuseTime++;
+                    }
+                    
+                    if (fruit.y > this.canvas.height + fruit.size * 2 ||
+                        fruit.x < -fruit.size * 2 ||
+                        fruit.x > this.canvas.width + fruit.size * 2) {
+                        
+                        if (!fruit.sliced && !fruit.isBomb) {
+                            this.fruitsMissed++;
+                            this.zenPerfect = false;
+                            
+                            if (this.currentMode === 'arcade' || this.currentMode === 'challenge') {
+                                this.lives--;
+                                this.updateLivesDisplay();
+                                this.combo = 0;
+                                if (this.lives <= 0) {
+                                    this.gameOver();
+                                }
+                            }
+                        }
+                        
+                        this.fruits.splice(i, 1);
+                    }
+                }
+                
+                for (let i = this.fruitHalves.length - 1; i >= 0; i--) {
+                    const half = this.fruitHalves[i];
+                    half.vy += gravity;
+                    half.x += half.vx;
+                    half.y += half.vy;
+                    half.rotation += half.rotationSpeed;
+                    half.opacity -= 0.01;
+                    
+                    if (half.y > this.canvas.height + half.size * 2 || half.opacity <= 0) {
+                        this.fruitHalves.splice(i, 1);
+                    }
+                }
+                
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    
+                    switch (p.type) {
+                        case 'score':
+                            p.y += p.vy;
+                            p.opacity -= 0.02;
+                            p.scale += 0.02;
+                            break;
+                        case 'slice':
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            p.opacity -= 0.05;
+                            p.life -= 0.05;
+                            break;
+                        case 'fruit':
+                        case 'explosion':
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            p.vy += gravity * 0.3;
+                            p.opacity -= 0.03;
+                            p.life -= 0.03;
+                            p.size *= 0.98;
+                            break;
+                        case 'juice':
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            p.vy += gravity * 0.5;
+                            p.opacity -= 0.02;
+                            p.life -= 0.02;
+                            p.size *= 0.99;
+                            break;
+                        case 'flash':
+                            p.opacity -= 0.1;
+                            p.size *= 1.1;
+                            break;
+                    }
+                    
+                    if (p.opacity <= 0 || p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+            
+            render() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.renderBackground();
+                
+                this.fruits.filter(f => !f.sliced).forEach(fruit => {
+                    if (fruit.isBomb) {
+                        this.renderBomb(fruit);
+                    } else {
+                        this.renderFruit(fruit);
+                    }
+                });
+                
+                this.fruitHalves.forEach(half => {
+                    this.renderFruitHalf(half);
+                });
+                
+                this.renderParticles();
+                this.renderSliceTrail();
+                
+                if (this.gameState === 'playing') {
+                    this.renderCursor();
+                }
+            }
+            
+            renderBackground() {
+                const gradient = this.ctx.createRadialGradient(
+                    this.canvas.width / 2, this.canvas.height / 2, 0,
+                    this.canvas.width / 2, this.canvas.height / 2, this.canvas.width
+                );
+                gradient.addColorStop(0, '#1a1a2e');
+                gradient.addColorStop(0.5, '#16213e');
+                gradient.addColorStop(1, '#0f3460');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.ctx.globalAlpha = 0.03;
+                for (let i = 0; i < 20; i++) {
+                    const x = (i * 137) % this.canvas.width;
+                    const y = (i * 89) % this.canvas.height;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, 50 + (i % 3) * 20, 0, Math.PI * 2);
+                    this.ctx.fillStyle = '#fff';
+                    this.ctx.fill();
+                }
+                this.ctx.globalAlpha = 1;
+            }
+            
+            renderFruit(fruit) {
+                this.ctx.save();
+                this.ctx.translate(fruit.x, fruit.y);
+                this.ctx.rotate(fruit.rotation);
+                
+                const gradient = this.ctx.createRadialGradient(
+                    -fruit.size * 0.3, -fruit.size * 0.3, 0,
+                    0, 0, fruit.size
+                );
+                gradient.addColorStop(0, this.lightenColor(fruit.type.color, 30));
+                gradient.addColorStop(0.7, fruit.type.color);
+                gradient.addColorStop(1, this.darkenColor(fruit.type.color, 30));
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, fruit.size, 0, Math.PI * 2);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.arc(-fruit.size * 0.3, -fruit.size * 0.3, fruit.size * 0.3, 0, Math.PI * 2);
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                this.ctx.fill();
+                
+                if (fruit.type.seeds) {
+                    this.ctx.fillStyle = '#333';
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i / 5) * Math.PI * 2;
+                        const dist = fruit.size * 0.5;
+                        const sx = Math.cos(angle) * dist;
+                        const sy = Math.sin(angle) * dist;
+                        
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(sx, sy, fruit.size * 0.08, fruit.size * 0.05, angle, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                }
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, fruit.size, 0, Math.PI * 2);
+                this.ctx.strokeStyle = this.darkenColor(fruit.type.color, 40);
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+                
+                this.ctx.restore();
+            }
+            
+            renderBomb(bomb) {
+                this.ctx.save();
+                this.ctx.translate(bomb.x, bomb.y);
+                this.ctx.rotate(bomb.rotation);
+                
+                const gradient = this.ctx.createRadialGradient(
+                    -bomb.size * 0.3, -bomb.size * 0.3, 0,
+                    0, 0, bomb.size
+                );
+                gradient.addColorStop(0, '#444');
+                gradient.addColorStop(0.5, '#222');
+                gradient.addColorStop(1, '#111');
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, bomb.size, 0, Math.PI * 2);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fill();
+                
+                this.ctx.strokeStyle = '#000';
+                this.ctx.lineWidth = 2;
+                for (let i = 0; i < 3; i++) {
+                    const angle = (i / 3) * Math.PI * 2;
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, bomb.size * 0.6, angle, angle + Math.PI / 3);
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, -bomb.size);
+                this.ctx.quadraticCurveTo(bomb.size * 0.2, -bomb.size * 1.3, 0, -bomb.size * 1.5);
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 4;
+                this.ctx.stroke();
+                
+                const flicker = Math.sin(bomb.fuseTime * 0.3) * 0.5 + 0.5;
+                const sparkSize = 8 + flicker * 5;
+                
+                const sparkGradient = this.ctx.createRadialGradient(
+                    0, -bomb.size * 1.5, 0,
+                    0, -bomb.size * 1.5, sparkSize
+                );
+                sparkGradient.addColorStop(0, '#fff');
+                sparkGradient.addColorStop(0.3, '#feca57');
+                sparkGradient.addColorStop(0.6, '#ff6b6b');
+                sparkGradient.addColorStop(1, 'rgba(255, 107, 107, 0)');
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, -bomb.size * 1.5, sparkSize, 0, Math.PI * 2);
+                this.ctx.fillStyle = sparkGradient;
+                this.ctx.fill();
+                
+                if (Math.random() > 0.5) {
+                    this.ctx.beginPath();
+                    this.ctx.arc(
+                        (Math.random() - 0.5) * 10,
+                        -bomb.size * 1.5 + (Math.random() - 0.5) * 10,
+                        2 + Math.random() * 3, 0, Math.PI * 2
+                    );
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.fill();
+                }
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, bomb.size, 0, Math.PI * 2);
+                this.ctx.strokeStyle = '#000';
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+                
+                this.ctx.restore();
+            }
+            
+            renderFruitHalf(half) {
+                this.ctx.save();
+                this.ctx.translate(half.x, half.y);
+                this.ctx.rotate(half.rotation);
+                this.ctx.globalAlpha = half.opacity;
+                
+                const cutOffset = half.side === 'left' ? -half.size * 0.3 : half.size * 0.3;
+                
+                this.ctx.save();
+                this.ctx.beginPath();
+                
+                if (half.side === 'left') {
+                    this.ctx.arc(0, 0, half.size, Math.PI / 2, Math.PI * 1.5);
+                } else {
+                    this.ctx.arc(0, 0, half.size, -Math.PI / 2, Math.PI / 2);
+                }
+                this.ctx.closePath();
+                this.ctx.clip();
+                
+                const gradient = this.ctx.createRadialGradient(
+                    -half.size * 0.3, -half.size * 0.3, 0,
+                    0, 0, half.size
+                );
+                gradient.addColorStop(0, this.lightenColor(half.type.color, 30));
+                gradient.addColorStop(0.7, half.type.color);
+                gradient.addColorStop(1, this.darkenColor(half.type.color, 30));
+                
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, half.size, 0, Math.PI * 2);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fill();
+                
+                this.ctx.restore();
+                
+                this.ctx.save();
+                
+                if (half.side === 'left') {
+                    this.ctx.translate(-half.size * 0.1, 0);
+                } else {
+                    this.ctx.translate(half.size * 0.1, 0);
+                }
+                
+                const innerGradient = this.ctx.createRadialGradient(
+                    0, 0, 0,
+                    0, 0, half.size * 0.8
+                );
+                innerGradient.addColorStop(0, this.lightenColor(half.type.innerColor, 20));
+                innerGradient.addColorStop(0.5, half.type.innerColor);
+                innerGradient.addColorStop(1, this.darkenColor(half.type.innerColor, 20));
+                
+                this.ctx.beginPath();
+                if (half.side === 'left') {
+                    this.ctx.arc(0, 0, half.size * 0.95, Math.PI / 2, Math.PI * 1.5);
+                } else {
+                    this.ctx.arc(0, 0, half.size * 0.95, -Math.PI / 2, Math.PI / 2);
+                }
+                this.ctx.closePath();
+                this.ctx.fillStyle = innerGradient;
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                if (half.side === 'left') {
+                    this.ctx.ellipse(-half.size * 0.05, 0, half.size * 0.7, half.size * 0.95, 0, Math.PI / 2, Math.PI * 1.5);
+                } else {
+                    this.ctx.ellipse(half.size * 0.05, 0, half.size * 0.7, half.size * 0.95, 0, -Math.PI / 2, Math.PI / 2);
+                }
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                this.ctx.fill();
+                
+                if (half.type.seeds) {
+                    this.ctx.fillStyle = '#333';
+                    const seedCount = 3;
+                    for (let i = 0; i < seedCount; i++) {
+                        const t = (i + 0.5) / seedCount;
+                        const sy = (t - 0.5) * half.size * 1.5;
+                        const sx = half.side === 'left' ? -half.size * 0.4 : half.size * 0.4;
+                        
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(sx, sy, half.size * 0.06, half.size * 0.04, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                }
+                
+                this.ctx.restore();
+                
+                this.ctx.beginPath();
+                if (half.side === 'left') {
+                    this.ctx.arc(0, 0, half.size, Math.PI / 2, Math.PI * 1.5);
+                } else {
+                    this.ctx.arc(0, 0, half.size, -Math.PI / 2, Math.PI / 2);
+                }
+                this.ctx.strokeStyle = this.darkenColor(half.type.color, 40);
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, -half.size);
+                this.ctx.lineTo(0, half.size);
+                this.ctx.strokeStyle = this.darkenColor(half.type.innerColor, 30);
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                this.ctx.restore();
+            }
+            
+            renderParticles() {
+                this.particles.forEach(p => {
+                    this.ctx.save();
+                    this.ctx.globalAlpha = p.opacity;
+                    
+                    switch (p.type) {
+                        case 'score':
+                            this.ctx.translate(p.x, p.y);
+                            this.ctx.scale(p.scale, p.scale);
+                            this.ctx.font = 'bold 24px Microsoft YaHei';
+                            this.ctx.textAlign = 'center';
+                            this.ctx.fillStyle = '#ffd700';
+                            this.ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
+                            this.ctx.shadowBlur = 10;
+                            this.ctx.fillText(`+${p.points}`, 0, 0);
+                            break;
+                            
+                        case 'slice':
+                        case 'fruit':
+                        case 'explosion':
+                        case 'juice':
+                            const gradient = this.ctx.createRadialGradient(
+                                p.x, p.y, 0,
+                                p.x, p.y, p.size
+                            );
+                            gradient.addColorStop(0, p.color || '#fff');
+                            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                            
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            this.ctx.fillStyle = gradient;
+                            this.ctx.fill();
+                            break;
+                            
+                        case 'flash':
+                            const flashGradient = this.ctx.createRadialGradient(
+                                p.x, p.y, 0,
+                                p.x, p.y, p.size
+                            );
+                            flashGradient.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+                            flashGradient.addColorStop(0.3, 'rgba(255, 200, 100, 0.5)');
+                            flashGradient.addColorStop(1, 'rgba(255, 100, 50, 0)');
+                            
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            this.ctx.fillStyle = flashGradient;
+                            this.ctx.fill();
+                            break;
+                    }
+                    
+                    this.ctx.restore();
+                });
+            }
+            
+            renderSliceTrail() {
+                if (this.slicePoints.length < 2) return;
+                
+                this.ctx.save();
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+                
+                for (let i = 1; i < this.slicePoints.length; i++) {
+                    const prev = this.slicePoints[i - 1];
+                    const curr = this.slicePoints[i];
+                    const age = (Date.now() - curr.time) / 500;
+                    const alpha = Math.max(0, 1 - age);
+                    
+                    const gradient = this.ctx.createLinearGradient(prev.x, prev.y, curr.x, curr.y);
+                    gradient.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.5})`);
+                    gradient.addColorStop(0.5, `rgba(200, 255, 255, ${alpha})`);
+                    gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.5})`);
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(prev.x, prev.y);
+                    this.ctx.lineTo(curr.x, curr.y);
+                    this.ctx.strokeStyle = gradient;
+                    this.ctx.lineWidth = 6 + alpha * 4;
+                    this.ctx.stroke();
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(prev.x, prev.y);
+                    this.ctx.lineTo(curr.x, curr.y);
+                    this.ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.3})`;
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.restore();
+            }
+            
+            renderCursor() {
+                const x = this.mouseX;
+                const y = this.mouseY;
+                
+                this.ctx.save();
+                
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 20, 0, Math.PI * 2);
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 3, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#fff';
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(x - 15, y);
+                this.ctx.lineTo(x - 8, y);
+                this.ctx.moveTo(x + 8, y);
+                this.ctx.lineTo(x + 15, y);
+                this.ctx.moveTo(x, y - 15);
+                this.ctx.lineTo(x, y - 8);
+                this.ctx.moveTo(x, y + 8);
+                this.ctx.lineTo(x, y + 15);
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                if (this.isSlicing) {
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, 25, 0, Math.PI * 2);
+                    this.ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.restore();
+            }
+            
+            lightenColor(color, amount) {
+                const hex = color.replace('#', '');
+                const r = Math.min(255, parseInt(hex.substr(0, 2), 16) + amount);
+                const g = Math.min(255, parseInt(hex.substr(2, 2), 16) + amount);
+                const b = Math.min(255, parseInt(hex.substr(4, 2), 16) + amount);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+            
+            darkenColor(color, amount) {
+                const hex = color.replace('#', '');
+                const r = Math.max(0, parseInt(hex.substr(0, 2), 16) - amount);
+                const g = Math.max(0, parseInt(hex.substr(2, 2), 16) - amount);
+                const b = Math.max(0, parseInt(hex.substr(4, 2), 16) - amount);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+            
+            pauseGame() {
+                if (this.gameState === 'playing') {
+                    this.gameState = 'paused';
+                    this.showScreen('pauseScreen');
+                }
+            }
+            
+            resumeGame() {
+                if (this.gameState === 'paused') {
+                    this.gameState = 'playing';
+                    this.showScreen('none');
+                    
+                    const scoreDisplay = document.getElementById('scoreDisplay');
+                    const comboDisplay = document.getElementById('comboDisplay');
+                    const pauseBtn = document.getElementById('pauseBtn');
+                    const timerDisplay = document.getElementById('timerDisplay');
+                    const livesDisplay = document.getElementById('livesDisplay');
+                    
+                    if (scoreDisplay) scoreDisplay.classList.remove('hidden');
+                    if (comboDisplay) comboDisplay.classList.remove('hidden');
+                    if (pauseBtn) pauseBtn.classList.remove('hidden');
+                    
+                    if (this.currentMode !== 'arcade') {
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
+                    }
+                    if (this.currentMode === 'arcade' || this.currentMode === 'challenge') {
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
+                    }
+                }
+            }
+            
+            quitGame() {
+                this.clearIntervals();
+                this.gameState = 'menu';
+                this.fruits = [];
+                this.fruitHalves = [];
+                this.particles = [];
+                this.slicePoints = [];
+                this.showScreen('mainMenu');
+            }
+            
+            gameOver() {
+                this.gameState = 'gameOver';
+                this.clearIntervals();
+                
+                this.gameStats.totalGames++;
+                if (this.maxCombo > this.gameStats.totalMaxCombo) {
+                    this.gameStats.totalMaxCombo = this.maxCombo;
+                }
+                
+                let highScoreKey = '';
+                let modeName = '';
+                
+                switch (this.currentMode) {
+                    case 'classic':
+                        highScoreKey = 'classicHighScore';
+                        modeName = '经典模式';
+                        if (this.noBombsSliced && this.bombsSliced === 0) {
+                            this.unlockAchievement('no_bombs');
+                        }
+                        break;
+                    case 'arcade':
+                        highScoreKey = 'arcadeHighScore';
+                        modeName = '街机模式';
+                        break;
+                    case 'zen':
+                        highScoreKey = 'zenHighScore';
+                        modeName = '禅模式';
+                        if (this.zenPerfect && this.fruitsMissed === 0) {
+                            this.unlockAchievement('perfect_zen');
+                        }
+                        break;
+                    case 'challenge':
+                        highScoreKey = 'challengeHighScore';
+                        modeName = '挑战模式';
+                        break;
+                }
+                
+                const isNewHighScore = this.score > this.gameStats[highScoreKey];
+                if (isNewHighScore) {
+                    this.gameStats[highScoreKey] = this.score;
+                }
+                
+                this.checkAchievements();
+                this.saveData();
+                
+                const finalScore = document.getElementById('finalScore');
+                const finalCombo = document.getElementById('finalCombo');
+                const finalFruits = document.getElementById('finalFruits');
+                const finalBombs = document.getElementById('finalBombs');
+                const modeScoreLabel = document.getElementById('modeScoreLabel');
+                const highScoreNotice = document.getElementById('highScoreNotice');
+                
+                if (finalScore) finalScore.textContent = this.score;
+                if (finalCombo) finalCombo.textContent = this.maxCombo;
+                if (finalFruits) finalFruits.textContent = this.fruitsSliced;
+                if (finalBombs) finalBombs.textContent = this.bombsSliced;
+                if (modeScoreLabel) modeScoreLabel.textContent = modeName + ' 最高分: ' + this.gameStats[highScoreKey];
+                
+                if (highScoreNotice) {
+                    if (isNewHighScore) {
+                        highScoreNotice.classList.remove('hidden');
+                    } else {
+                        highScoreNotice.classList.add('hidden');
+                    }
+                }
+                
+                this.showScreen('gameOverScreen');
+            }
+            
+            clearIntervals() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+                if (this.spawnInterval) {
+                    clearInterval(this.spawnInterval);
+                    this.spawnInterval = null;
+                }
+            }
+            
+            gameLoop() {
+                this.update();
+                this.render();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        window.addEventListener('load', () => {
+            new FruitNinjaGame();
+        });
+    </script>
+</body>
+</html>
