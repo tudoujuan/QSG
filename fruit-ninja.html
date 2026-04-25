@@ -672,10 +672,7 @@
                 if (livesDisplay) livesDisplay.classList.add('hidden');
                 if (pauseBtn) pauseBtn.classList.add('hidden');
                 
-                if (screenId !== 'none' && 
-                    screenId !== 'menu' && 
-                    screenId !== 'gameOverScreen' && 
-                    screenId !== 'pauseScreen') {
+                if (screenId !== 'none') {
                     const screenElement = document.getElementById(screenId);
                     if (screenElement) {
                         screenElement.classList.remove('hidden');
@@ -1023,6 +1020,16 @@
                 });
                 
                 if (slicedThisFrame.length > 0) {
+                    const hasBomb = slicedThisFrame.some(fruit => fruit.isBomb);
+                    
+                    if (hasBomb) {
+                        const bomb = slicedThisFrame.find(fruit => fruit.isBomb);
+                        if (bomb) {
+                            this.sliceBomb(bomb);
+                        }
+                        return;
+                    }
+                    
                     const now = Date.now();
                     if (now - this.lastSliceTime < 500) {
                         this.combo++;
@@ -1041,11 +1048,7 @@
                     }
                     
                     slicedThisFrame.forEach(fruit => {
-                        if (fruit.isBomb) {
-                            this.sliceBomb(fruit);
-                        } else {
-                            this.sliceFruit(fruit, x1, y1, x2, y2);
-                        }
+                        this.sliceFruit(fruit, x1, y1, x2, y2);
                     });
                     
                     this.checkAchievements();
