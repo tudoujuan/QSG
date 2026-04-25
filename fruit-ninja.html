@@ -598,30 +598,47 @@
             initEventListeners() {
                 window.addEventListener('resize', () => this.resize());
                 
-                this.canvas.addEventListener('mousedown', (e) => this.startSlice(e.clientX, e.clientY));
-                this.canvas.addEventListener('mousemove', (e) => this.updateSlice(e.clientX, e.clientY));
-                this.canvas.addEventListener('mouseup', () => this.endSlice());
-                this.canvas.addEventListener('mouseleave', () => this.endSlice());
+                if (this.canvas) {
+                    this.canvas.addEventListener('mousedown', (e) => this.startSlice(e.clientX, e.clientY));
+                    this.canvas.addEventListener('mousemove', (e) => this.updateSlice(e.clientX, e.clientY));
+                    this.canvas.addEventListener('mouseup', () => this.endSlice());
+                    this.canvas.addEventListener('mouseleave', () => this.endSlice());
+                    
+                    this.canvas.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        this.startSlice(touch.clientX, touch.clientY);
+                    });
+                    this.canvas.addEventListener('touchmove', (e) => {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        this.updateSlice(touch.clientX, touch.clientY);
+                    });
+                    this.canvas.addEventListener('touchend', () => this.endSlice());
+                }
                 
-                this.canvas.addEventListener('touchstart', (e) => {
-                    e.preventDefault();
-                    const touch = e.touches[0];
-                    this.startSlice(touch.clientX, touch.clientY);
-                });
-                this.canvas.addEventListener('touchmove', (e) => {
-                    e.preventDefault();
-                    const touch = e.touches[0];
-                    this.updateSlice(touch.clientX, touch.clientY);
-                });
-                this.canvas.addEventListener('touchend', () => this.endSlice());
+                const playBtn = document.getElementById('playBtn');
+                const backFromMode = document.getElementById('backFromMode');
+                const achievementsBtn = document.getElementById('achievementsBtn');
+                const backFromAchievements = document.getElementById('backFromAchievements');
+                const statsBtn = document.getElementById('statsBtn');
+                const backFromStats = document.getElementById('backFromStats');
+                const resetStatsBtn = document.getElementById('resetStatsBtn');
+                const startGameBtn = document.getElementById('startGameBtn');
+                const pauseBtn = document.getElementById('pauseBtn');
+                const resumeBtn = document.getElementById('resumeBtn');
+                const restartBtn = document.getElementById('restartBtn');
+                const quitBtn = document.getElementById('quitBtn');
+                const playAgainBtn = document.getElementById('playAgainBtn');
+                const backToMenuBtn = document.getElementById('backToMenuBtn');
                 
-                document.getElementById('playBtn').addEventListener('click', () => this.showScreen('modeSelect'));
-                document.getElementById('backFromMode').addEventListener('click', () => this.showScreen('mainMenu'));
-                document.getElementById('achievementsBtn').addEventListener('click', () => this.showAchievements());
-                document.getElementById('backFromAchievements').addEventListener('click', () => this.showScreen('mainMenu'));
-                document.getElementById('statsBtn').addEventListener('click', () => this.showStats());
-                document.getElementById('backFromStats').addEventListener('click', () => this.showScreen('mainMenu'));
-                document.getElementById('resetStatsBtn').addEventListener('click', () => this.resetStats());
+                if (playBtn) playBtn.addEventListener('click', () => this.showScreen('modeSelect'));
+                if (backFromMode) backFromMode.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (achievementsBtn) achievementsBtn.addEventListener('click', () => this.showAchievements());
+                if (backFromAchievements) backFromAchievements.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (statsBtn) statsBtn.addEventListener('click', () => this.showStats());
+                if (backFromStats) backFromStats.addEventListener('click', () => this.showScreen('mainMenu'));
+                if (resetStatsBtn) resetStatsBtn.addEventListener('click', () => this.resetStats());
                 
                 document.querySelectorAll('.mode-card').forEach(card => {
                     card.addEventListener('click', () => {
@@ -631,54 +648,78 @@
                     });
                 });
                 
-                document.getElementById('startGameBtn').addEventListener('click', () => this.startGame());
-                document.getElementById('pauseBtn').addEventListener('click', () => this.pauseGame());
-                document.getElementById('resumeBtn').addEventListener('click', () => this.resumeGame());
-                document.getElementById('restartBtn').addEventListener('click', () => this.startGame());
-                document.getElementById('quitBtn').addEventListener('click', () => this.quitGame());
-                document.getElementById('playAgainBtn').addEventListener('click', () => this.startGame());
-                document.getElementById('backToMenuBtn').addEventListener('click', () => this.showScreen('mainMenu'));
+                if (startGameBtn) startGameBtn.addEventListener('click', () => this.startGame());
+                if (pauseBtn) pauseBtn.addEventListener('click', () => this.pauseGame());
+                if (resumeBtn) resumeBtn.addEventListener('click', () => this.resumeGame());
+                if (restartBtn) restartBtn.addEventListener('click', () => this.startGame());
+                if (quitBtn) quitBtn.addEventListener('click', () => this.quitGame());
+                if (playAgainBtn) playAgainBtn.addEventListener('click', () => this.startGame());
+                if (backToMenuBtn) backToMenuBtn.addEventListener('click', () => this.showScreen('mainMenu'));
             }
             
             showScreen(screenId) {
                 document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-                document.getElementById('scoreDisplay').classList.add('hidden');
-                document.getElementById('comboDisplay').classList.add('hidden');
-                document.getElementById('timerDisplay').classList.add('hidden');
-                document.getElementById('livesDisplay').classList.add('hidden');
-                document.getElementById('pauseBtn').classList.add('hidden');
                 
-                if (screenId !== 'menu' && screenId !== 'gameOverScreen' && screenId !== 'pauseScreen') {
-                    document.getElementById(screenId).classList.remove('hidden');
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
+                const timerDisplay = document.getElementById('timerDisplay');
+                const livesDisplay = document.getElementById('livesDisplay');
+                const pauseBtn = document.getElementById('pauseBtn');
+                
+                if (scoreDisplay) scoreDisplay.classList.add('hidden');
+                if (comboDisplay) comboDisplay.classList.add('hidden');
+                if (timerDisplay) timerDisplay.classList.add('hidden');
+                if (livesDisplay) livesDisplay.classList.add('hidden');
+                if (pauseBtn) pauseBtn.classList.add('hidden');
+                
+                if (screenId !== 'none' && 
+                    screenId !== 'menu' && 
+                    screenId !== 'gameOverScreen' && 
+                    screenId !== 'pauseScreen') {
+                    const screenElement = document.getElementById(screenId);
+                    if (screenElement) {
+                        screenElement.classList.remove('hidden');
+                    }
                 }
             }
             
             showAchievements() {
                 this.showScreen('achievementsScreen');
                 const grid = document.getElementById('achievementsGrid');
-                grid.innerHTML = '';
-                
-                this.achievements.forEach(achievement => {
-                    const card = document.createElement('div');
-                    card.className = `achievement-card ${achievement.unlocked ? 'unlocked' : 'locked'}`;
-                    card.innerHTML = `
-                        <div class="achievement-icon">${achievement.icon}</div>
-                        <div class="achievement-name">${achievement.name}</div>
-                        <div class="achievement-desc">${achievement.desc}</div>
-                    `;
-                    grid.appendChild(card);
-                });
+                if (grid) {
+                    grid.innerHTML = '';
+                    
+                    this.achievements.forEach(achievement => {
+                        const card = document.createElement('div');
+                        card.className = `achievement-card ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+                        card.innerHTML = `
+                            <div class="achievement-icon">${achievement.icon}</div>
+                            <div class="achievement-name">${achievement.name}</div>
+                            <div class="achievement-desc">${achievement.desc}</div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
             }
             
             showStats() {
                 this.showScreen('statsScreen');
-                document.getElementById('classicHighScore').textContent = this.gameStats.classicHighScore;
-                document.getElementById('arcadeHighScore').textContent = this.gameStats.arcadeHighScore;
-                document.getElementById('zenHighScore').textContent = this.gameStats.zenHighScore;
-                document.getElementById('challengeHighScore').textContent = this.gameStats.challengeHighScore;
-                document.getElementById('totalGames').textContent = this.gameStats.totalGames;
-                document.getElementById('totalFruits').textContent = this.gameStats.totalFruits;
-                document.getElementById('totalMaxCombo').textContent = this.gameStats.totalMaxCombo;
+                
+                const classicHighScore = document.getElementById('classicHighScore');
+                const arcadeHighScore = document.getElementById('arcadeHighScore');
+                const zenHighScore = document.getElementById('zenHighScore');
+                const challengeHighScore = document.getElementById('challengeHighScore');
+                const totalGames = document.getElementById('totalGames');
+                const totalFruits = document.getElementById('totalFruits');
+                const totalMaxCombo = document.getElementById('totalMaxCombo');
+                
+                if (classicHighScore) classicHighScore.textContent = this.gameStats.classicHighScore;
+                if (arcadeHighScore) arcadeHighScore.textContent = this.gameStats.arcadeHighScore;
+                if (zenHighScore) zenHighScore.textContent = this.gameStats.zenHighScore;
+                if (challengeHighScore) challengeHighScore.textContent = this.gameStats.challengeHighScore;
+                if (totalGames) totalGames.textContent = this.gameStats.totalGames;
+                if (totalFruits) totalFruits.textContent = this.gameStats.totalFruits;
+                if (totalMaxCombo) totalMaxCombo.textContent = this.gameStats.totalMaxCombo;
             }
             
             resetStats() {
@@ -735,9 +776,16 @@
             
             startGame() {
                 this.showScreen('none');
-                document.getElementById('scoreDisplay').classList.remove('hidden');
-                document.getElementById('comboDisplay').classList.remove('hidden');
-                document.getElementById('pauseBtn').classList.remove('hidden');
+                
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
+                const pauseBtn = document.getElementById('pauseBtn');
+                const timerDisplay = document.getElementById('timerDisplay');
+                const livesDisplay = document.getElementById('livesDisplay');
+                
+                if (scoreDisplay) scoreDisplay.classList.remove('hidden');
+                if (comboDisplay) comboDisplay.classList.remove('hidden');
+                if (pauseBtn) pauseBtn.classList.remove('hidden');
                 
                 this.gameState = 'playing';
                 this.score = 0;
@@ -758,24 +806,24 @@
                     case 'classic':
                         this.timeLeft = 60;
                         this.lives = 999;
-                        document.getElementById('timerDisplay').classList.remove('hidden');
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
                         break;
                     case 'arcade':
                         this.timeLeft = 999;
                         this.lives = 3;
-                        document.getElementById('livesDisplay').classList.remove('hidden');
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
                         this.updateLivesDisplay();
                         break;
                     case 'zen':
                         this.timeLeft = 90;
                         this.lives = 999;
-                        document.getElementById('timerDisplay').classList.remove('hidden');
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
                         break;
                     case 'challenge':
                         this.timeLeft = 120;
                         this.lives = 3;
-                        document.getElementById('timerDisplay').classList.remove('hidden');
-                        document.getElementById('livesDisplay').classList.remove('hidden');
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
                         this.updateLivesDisplay();
                         break;
                 }
@@ -800,7 +848,10 @@
                 
                 if (this.currentMode !== 'arcade') {
                     this.timeLeft--;
-                    document.getElementById('timerDisplay').textContent = this.timeLeft;
+                    const timerDisplay = document.getElementById('timerDisplay');
+                    if (timerDisplay) {
+                        timerDisplay.textContent = this.timeLeft;
+                    }
                     
                     if (this.timeLeft <= 0) {
                         this.gameOver();
@@ -814,7 +865,10 @@
             
             updateLivesDisplay() {
                 const hearts = '❤️'.repeat(this.lives) + '🖤'.repeat(Math.max(0, 3 - this.lives));
-                document.getElementById('livesDisplay').textContent = hearts;
+                const livesDisplay = document.getElementById('livesDisplay');
+                if (livesDisplay) {
+                    livesDisplay.textContent = hearts;
+                }
             }
             
             spawnFruits() {
@@ -1202,13 +1256,20 @@
             }
             
             updateUI() {
-                document.getElementById('scoreDisplay').textContent = this.score;
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                const comboDisplay = document.getElementById('comboDisplay');
                 
-                if (this.combo > 1) {
-                    document.getElementById('comboDisplay').textContent = `${this.combo}x 连击!`;
-                    document.getElementById('comboDisplay').style.transform = `scale(${1 + this.combo * 0.02})`;
-                } else {
-                    document.getElementById('comboDisplay').textContent = '';
+                if (scoreDisplay) {
+                    scoreDisplay.textContent = this.score;
+                }
+                
+                if (comboDisplay) {
+                    if (this.combo > 1) {
+                        comboDisplay.textContent = `${this.combo}x 连击!`;
+                        comboDisplay.style.transform = `scale(${1 + this.combo * 0.02})`;
+                    } else {
+                        comboDisplay.textContent = '';
+                    }
                 }
             }
             
@@ -1736,15 +1797,22 @@
                 if (this.gameState === 'paused') {
                     this.gameState = 'playing';
                     this.showScreen('none');
-                    document.getElementById('scoreDisplay').classList.remove('hidden');
-                    document.getElementById('comboDisplay').classList.remove('hidden');
-                    document.getElementById('pauseBtn').classList.remove('hidden');
+                    
+                    const scoreDisplay = document.getElementById('scoreDisplay');
+                    const comboDisplay = document.getElementById('comboDisplay');
+                    const pauseBtn = document.getElementById('pauseBtn');
+                    const timerDisplay = document.getElementById('timerDisplay');
+                    const livesDisplay = document.getElementById('livesDisplay');
+                    
+                    if (scoreDisplay) scoreDisplay.classList.remove('hidden');
+                    if (comboDisplay) comboDisplay.classList.remove('hidden');
+                    if (pauseBtn) pauseBtn.classList.remove('hidden');
                     
                     if (this.currentMode !== 'arcade') {
-                        document.getElementById('timerDisplay').classList.remove('hidden');
+                        if (timerDisplay) timerDisplay.classList.remove('hidden');
                     }
                     if (this.currentMode === 'arcade' || this.currentMode === 'challenge') {
-                        document.getElementById('livesDisplay').classList.remove('hidden');
+                        if (livesDisplay) livesDisplay.classList.remove('hidden');
                     }
                 }
             }
@@ -1804,16 +1872,25 @@
                 this.checkAchievements();
                 this.saveData();
                 
-                document.getElementById('finalScore').textContent = this.score;
-                document.getElementById('finalCombo').textContent = this.maxCombo;
-                document.getElementById('finalFruits').textContent = this.fruitsSliced;
-                document.getElementById('finalBombs').textContent = this.bombsSliced;
-                document.getElementById('modeScoreLabel').textContent = modeName + ' 最高分: ' + this.gameStats[highScoreKey];
+                const finalScore = document.getElementById('finalScore');
+                const finalCombo = document.getElementById('finalCombo');
+                const finalFruits = document.getElementById('finalFruits');
+                const finalBombs = document.getElementById('finalBombs');
+                const modeScoreLabel = document.getElementById('modeScoreLabel');
+                const highScoreNotice = document.getElementById('highScoreNotice');
                 
-                if (isNewHighScore) {
-                    document.getElementById('highScoreNotice').classList.remove('hidden');
-                } else {
-                    document.getElementById('highScoreNotice').classList.add('hidden');
+                if (finalScore) finalScore.textContent = this.score;
+                if (finalCombo) finalCombo.textContent = this.maxCombo;
+                if (finalFruits) finalFruits.textContent = this.fruitsSliced;
+                if (finalBombs) finalBombs.textContent = this.bombsSliced;
+                if (modeScoreLabel) modeScoreLabel.textContent = modeName + ' 最高分: ' + this.gameStats[highScoreKey];
+                
+                if (highScoreNotice) {
+                    if (isNewHighScore) {
+                        highScoreNotice.classList.remove('hidden');
+                    } else {
+                        highScoreNotice.classList.add('hidden');
+                    }
                 }
                 
                 this.showScreen('gameOverScreen');
